@@ -66,19 +66,23 @@ if (OS === 'windows') {
   });
 }
 
-// Le moteur des schémas, et les réglages.
+// Les moteurs des schémas et du plan, et les réglages.
 const archify = path.join(DOSSIER, 'archify', 'archify', 'bin', 'archify.mjs');
+const floorplan = path.join(DOSSIER, 'floorplan', 'skills', 'floorplan', 'scripts');
 if (preparer) {
   fs.mkdirSync(path.join(DOSSIER, 'presence'), { recursive: true });
   if (!fs.existsSync(FICHIER)) fs.writeFileSync(FICHIER, '{}\n', 'utf8');
   preparerEnvGemini();
-  if (!fs.existsSync(archify) && git) {
+  if ((!fs.existsSync(archify) || !fs.existsSync(floorplan)) && git) {
     const r = spawnSync(process.execPath, [path.join(ICI, '..', 'carte', 'carte.mjs'), 'installer'], { encoding: 'utf8' });
     if (r.status !== 0) console.error((r.stdout || '') + (r.stderr || ''));
   }
 }
+const installerMoteurs = { windows: '/recap-system-100s -installer', mac: '/recap-system-100s -installer', linux: '/recap-system-100s -installer' };
 noter('Moteur des schémas (Archify)', fs.existsSync(archify), fs.existsSync(archify) ? path.dirname(path.dirname(path.dirname(archify))) : 'pas encore installé',
-  'les schémas (4)', { windows: '/recap-system-100s -installer', mac: '/recap-system-100s -installer', linux: '/recap-system-100s -installer' });
+  'les schémas (4)', installerMoteurs);
+noter('Moteur du plan du code (Floorplan)', fs.existsSync(floorplan), fs.existsSync(floorplan) ? path.join(DOSSIER, 'floorplan') : 'pas encore installé',
+  'le plan du code (4)', installerMoteurs);
 
 const reg = lireReglages();
 noter('Banque de sons (réglage banqueSon)', Boolean(reg.banqueSon && fs.existsSync(reg.banqueSon)), reg.banqueSon || 'pas réglée : chaque vidéo demandera sa musique',

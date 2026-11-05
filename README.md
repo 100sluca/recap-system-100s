@@ -9,7 +9,7 @@ rien avoir à se rappeler. Claude le remplit et le tient à jour pendant que tu 
 | 1 | Démarrer | une fiche mémo + un lanceur à double-cliquer (`.bat`, `.command` ou `.sh`) |
 | 2 | Ressources | `RESSOURCES.md` : comptes, services, variables, clés (les noms, jamais les valeurs) |
 | 3 | Fabrication | `FABRICATION.md` : la stack, les décisions et leurs raisons, les inspirations et leurs licences |
-| 4 | Archi | des schémas interactifs (fonctionnement, architecture, détail), dessinés avec [Archify](https://github.com/tt-a1i/archify) |
+| 4 | Archi | le plan du code (tout le code, chaque fichier décrit en mots simples, avec ce que l'IA vient de changer), dessiné avec [Floorplan](https://github.com/haydenschmitty/floorplan), et des schémas interactifs (fonctionnement, architecture, détail), dessinés avec [Archify](https://github.com/tt-a1i/archify) |
 | 5 | Vidéo | une vidéo de présentation en motion design 2D/3D, faite avec [Remotion](https://www.remotion.dev), dans la DA du projet ou d'un client (relevée sur son site) et dans un style choisi sur des aperçus (keynote, démo produit, fil conducteur, teaser, plan-séquence, ou un court-métrage 3D qui raconte une petite histoire), avec au choix une voix off qui pitche le projet : une voix IA, ou ta voix enregistrée en doublage sur le film |
 
 Chaque pièce a une **fraîcheur de 0 à 100**, qui baisse quand le code qu'elle décrit change après
@@ -41,8 +41,8 @@ Redémarre Claude Code (ou tape `/reload-plugins`), puis, dans n'importe quel pr
 /recap-system-100s -installer
 ```
 
-Il vérifie la machine, dit quoi installer s'il manque quelque chose, et télécharge le moteur des
-schémas.
+Il vérifie la machine, dit quoi installer s'il manque quelque chose, et télécharge les moteurs des
+schémas et du plan.
 
 ## Les commandes
 
@@ -77,7 +77,7 @@ mon-projet/
     1-demarrer/             la fiche et le lanceur
     2-ressources/           RESSOURCES.md
     3-fabrication/          FABRICATION.md
-    4-archi/                les schémas (.json source + .html à ouvrir)
+    4-archi/                le plan du code (plan.html, sa source dans plan/) et les schémas (.json source + .html à ouvrir)
     5-video/                mon-projet-v1.mp4, son storyboard, sa recette, sa source, son bilan
 ```
 
@@ -160,5 +160,5 @@ installée. Sinon, il suit la version à jour et te le dit : tu n'as pas à rouv
 
 ## Licence
 
-MIT, voir [LICENSE](LICENSE). Polices sous licence OFL, moteur Archify sous licence MIT (téléchargé
-à part).
+MIT, voir [LICENSE](LICENSE). Polices sous licence OFL, moteurs Archify et Floorplan sous licence
+MIT (téléchargés à part).

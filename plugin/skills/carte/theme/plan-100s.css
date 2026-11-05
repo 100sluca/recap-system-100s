@@ -1,0 +1,43 @@
+/* Habillage 100s du plan du code (moteur Floorplan).
+   Posé par carte.mjs à la fin du <head> de la page, sans toucher au moteur : il redonne
+   d'autres valeurs aux variables de Floorplan, à sélecteurs égaux, donc il passe après.
+   Mêmes fonds, textes et familles de couleur que les cartes Archify (theme/100s.css) :
+   bleu ce qu'on voit, vert ce qui calcule, orange ce qui se déclenche, violet le stockage,
+   jaune les services tiers, rose la mise en ligne et l'accès. */
+
+/* ---------- sombre (le défaut de Floorplan) ---------- */
+:root {
+  --sans: 'Funnel Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono: 'Geist Mono', 'JetBrains Mono', ui-monospace, Consolas, monospace;
+  --bg: #16110c; --bg-rgb: 22, 17, 12; --grid: #2a231c;
+  --ink: 242, 241, 237;
+  --surface: #1f1914; --surface-hover: #251e18; --raise: #2a231c; --raise-2: #332a22;
+  --elev: rgba(31, 25, 20, .88); --dir-bg: rgba(31, 25, 20, .7); --menu-solid: rgba(31, 25, 20, .95);
+  --palette-bg: rgba(36, 29, 23, .97); --modal-bg: rgba(36, 29, 23, .98);
+  --text: #f2f1ed; --text-2: #cfc7be; --text-3: #b5aca3; --text-4: #8f857b;
+  --on: #f2f1ed; --on-hover: #fff; --on-text: #16110c;
+  --accent: #ff7424;
+  --n-ui: #5cb8ff; --n-feature: #8fc6ff; --n-service: #4ade9a; --n-library: #8ee6bb; --n-worker: #fb9a4f;
+  --n-data: #b49cff; --n-external: #fcc93a; --n-infra: #fb7f95; --n-script: #fb9a4f; --n-test: #e9a3d6;
+  --k-http: #5cb8ff; --k-data: #b49cff; --k-event: #fb9a4f; --k-queue: #fb9a4f; --k-call: #4ade9a;
+}
+
+/* ---------- clair ---------- */
+:root[data-theme="light"] {
+  --bg: #f2f1ed; --bg-rgb: 242, 241, 237; --grid: #d8d0c7; --ink: 22, 17, 12;
+  --surface: #ffffff; --surface-hover: #fbfaf7; --raise: #ebe8e2; --raise-2: #e0dbd3;
+  --elev: rgba(255, 255, 255, .92); --dir-bg: rgba(255, 255, 255, .72); --menu-solid: rgba(255, 255, 255, .97);
+  --palette-bg: rgba(255, 255, 255, .98); --modal-bg: rgba(255, 255, 255, .98);
+  --text: #16110c; --text-2: #3d3630; --text-3: #5b544d; --text-4: #6f665e;
+  --on: #16110c; --on-hover: #000; --on-text: #fff;
+  --accent: #ff5f00;
+  --n-ui: #1f7fd6; --n-feature: #3b8fe0; --n-service: #0f9d63; --n-library: #2f9e6e; --n-worker: #f06a12;
+  --n-data: #7c4ddb; --n-external: #b98500; --n-infra: #e0334f; --n-script: #f06a12; --n-test: #c43c86;
+  --k-http: #1f7fd6; --k-data: #7c4ddb; --k-event: #f06a12; --k-queue: #f06a12; --k-call: #0f9d63;
+}
+
+/* ---------- typographie ---------- */
+#context h1, .pt, #modal h2, .brand {
+  font-family: 'Funnel Display', 'Funnel Sans', system-ui, sans-serif;
+  letter-spacing: -.02em;
+}

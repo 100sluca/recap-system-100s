@@ -22,7 +22,7 @@ le montrer sans rien se rappeler. Le récap a cinq pièces, qui n'arrivent pas a
 | 1 | Démarrer : fiche mémo + lanceur | `1-demarrer/` | `code-start` | dès que quelque chose se lance |
 | 2 | Ressources : ce que le projet utilise | `2-ressources/RESSOURCES.md` | `project-table` | à chaque compte, clé, service |
 | 3 | Fabrication : de quoi il est fait, et pourquoi | `3-fabrication/FABRICATION.md` | `fabrication` | à chaque choix technique |
-| 4 | Archi : schémas d'architecture et de fonctionnement | `4-archi/` | `carte` | à chaque jalon, puis à la fin |
+| 4 | Archi : schémas de fonctionnement et d'architecture, plan du code | `4-archi/` | `carte` | à chaque jalon, puis à la fin |
 | 5 | Vidéo de présentation | `5-video/<projet>-v1.mp4`, v2… | `film` | à la fin, ou à la demande |
 
 C'est un **mode** : une fois allumé dans un projet, il le reste. Le bloc « recap-system-100s » du
@@ -96,9 +96,11 @@ testé ; et leur copie dans le dossier des fiches si le réglage `fiches` existe
 par son `verifier.mjs`. En tête de fiche, « code au commit `<7 caractères>` » : c'est ce repère
 qui fait baisser sa barre quand les dépendances changent après.
 
-**4 · Archi** (`-a`). Skill `carte`, dans `4-archi/` : le fonctionnement (le parcours principal),
-`architecture` (la vue d'architecte), puis `detail-<morceau>` pour chaque morceau où l'on se perd.
-Un schéma existant se redessine depuis son JSON, avec `meta.repository.revision` remis au commit
+**4 · Archi** (`-a`). Skill `carte`, dans `4-archi/` : d'abord le plan du code (`plan.html`, tout
+le code, fichier par fichier, avec le travail récent), puis, en partant de lui, le fonctionnement
+(le parcours principal), `architecture` (la vue d'architecte) et `detail-<morceau>` pour chaque
+morceau où l'on se perd. Un plan existant se met à jour (seul ce qui a changé est relu) ; un
+schéma existant se redessine depuis son JSON, avec `meta.repository.revision` remis au commit
 courant.
 
 **5 · Vidéo** (`-v`). Skill `film`, dans `5-video/`. Les versions se suivent : `<projet>-v1.mp4`,
@@ -139,7 +141,7 @@ projets masqués, quitter. Elle lit les présences que le bandeau de chaque sess
 **-installer.** Pour une première installation, ou quand quelque chose ne marche pas :
 1. `node "${CLAUDE_SKILL_DIR}/prerequis.mjs" --preparer` : vérifie Node, git, un navigateur
    Chromium, npm et (hors Windows) Python avec tkinter ; crée le dossier des réglages ; télécharge
-   le moteur des schémas (Archify, quelques Mo, avec git) ; copie le modèle `.env.example` en
+   les moteurs des schémas (Archify) et du plan (Floorplan), quelques Mo avec git ; copie le modèle `.env.example` en
    `~/.claude/recap-system-100s/.env`, le fichier de la clé Gemini.
 2. Pour chaque manque, proposer la commande d'installation qu'il affiche et la lancer seulement
    avec l'accord de l'utilisateur.

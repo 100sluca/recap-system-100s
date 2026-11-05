@@ -1,16 +1,19 @@
 #!/usr/bin/env node
-// carte : dessine la carte d'un projet avec le moteur Archify, à l'habillage du système.
+// carte : dessine les cartes d'un projet, à l'habillage du système, avec deux moteurs.
 //
 //   node carte.mjs dessiner <type> <source.json> [--sortie <dossier>] [--repo-root <dépôt>] [--quality standard|showcase]
 //   node carte.mjs habiller <entree.html> <sortie.html>
+//   node carte.mjs plan <scan|describe|recent|build|refresh|status|open> <racine> [options du moteur]
 //   node carte.mjs installer | maj | doctor
 //
-// Le moteur (Archify, MIT) n'est jamais modifié : on lui donne un JSON préparé
-// (preset editorial, langue fr), il valide, place, trace et vérifie dans un vrai
-// navigateur ; on pose ensuite l'habillage de theme/ sur la page qu'il produit.
-// Il n'est pas livré avec le skill : il est cloné au premier dessin (git) dans
-// ~/.claude/recap-system-100s/archify/, un dossier que les mises à jour du skill
-// ne touchent pas. Le navigateur : Chrome, Chromium, Edge ou Brave.
+// Archify (MIT) dessine les cartes racontées (parcours, architecture, détail) : on lui donne
+// un JSON préparé (preset editorial, langue fr), il valide, place, trace et vérifie dans un
+// vrai navigateur. Floorplan (MIT) dessine le plan du code : tout le code scanné, chaque
+// fichier décrit, les liens entre eux. Aucun moteur n'est jamais modifié : on pose
+// l'habillage de theme/ sur les pages qu'ils produisent. Ils ne sont pas livrés avec le
+// skill : ils sont clonés au premier usage (git) dans ~/.claude/recap-system-100s/, un
+// dossier que les mises à jour du skill ne touchent pas. Le navigateur : Chrome, Chromium,
+// Edge ou Brave.
 
 import fs from 'node:fs';
 import os from 'node:os';
@@ -20,10 +23,22 @@ import { fileURLToPath } from 'node:url';
 import { trouverNavigateur } from '../recap-system-100s/navigateur.mjs';
 
 const ICI = path.dirname(fileURLToPath(import.meta.url));
-const MOTEUR = path.join(os.homedir(), '.claude', 'recap-system-100s', 'archify');
+const MOTEURS = path.join(os.homedir(), '.claude', 'recap-system-100s');
+const MOTEUR = path.join(MOTEURS, 'archify');
 const ARCHIFY = path.join(MOTEUR, 'archify', 'bin', 'archify.mjs');
 const THEME = path.join(ICI, 'theme');
 const DEPOT = 'https://github.com/tt-a1i/archify.git';
+// Floorplan : installé sur une version publiée ; « maj » passe à la dernière.
+const PLAN = path.join(MOTEURS, 'floorplan');
+const PLAN_SCRIPTS = path.join(PLAN, 'skills', 'floorplan', 'scripts');
+const PLAN_DEPOT = 'https://github.com/haydenschmitty/floorplan.git';
+const PLAN_VERSION = '0.6.3';
+const PLAN_ETAPES = ['scan', 'describe', 'recent', 'build', 'refresh', 'status', 'open'];
+// Ce que l'agent écrit (les noms, les descriptions, le travail récent, les parcours demandés) :
+// Floorplan le garde hors de git dans floorplan/, on en tient une copie versionnée dans le récap.
+const PLAN_SOURCES = ['architecture.json', 'descriptions', 'recent-work.json', 'custom-flows.json'];
+// La copie à partager : sans le bilan de santé, qui dit où le code est fragile.
+const PLAN_EXPORT = 'flows,notes,recent';
 const TYPES = ['architecture', 'workflow', 'sequence', 'dataflow', 'lifecycle'];
 const PRESET = 'editorial'; // la base que theme/100s.css habille
 const POLICES = [
@@ -76,20 +91,32 @@ function verifierMoteur() {
 
 // ---------- habillage ----------
 
+// Pose les polices, la feuille de style et, au besoin, un script de theme/ à la fin du <head>,
+// à la place d'un habillage précédent : on peut habiller une page autant de fois qu'on veut.
+function poser(html, feuille, script) {
+  const polices = POLICES.map(([famille, fichier, poids]) => {
+    const data = fs.readFileSync(path.join(THEME, 'fonts', fichier)).toString('base64');
+    return `@font-face{font-family:'${famille}';font-weight:${poids};font-display:swap;src:url(data:font/woff2;base64,${data}) format('woff2');}`;
+  }).join('');
+  const css = fs.readFileSync(path.join(THEME, feuille), 'utf8');
+  const js = script ? `<script id="carte-100s-js">${fs.readFileSync(path.join(THEME, script), 'utf8')}</script>` : '';
+  const sansAncien = html.replace(/<style id="carte-100s">[\s\S]*?<\/style>/, '').replace(/<script id="carte-100s-js">[\s\S]*?<\/script>/, '');
+  return sansAncien.replace('</head>', () => `<style id="carte-100s">${polices}\n${css}</style>${js}</head>`);
+}
+
 function habiller(html) {
   const preset = (html.match(/<html[^>]*\sdata-preset="([^"]*)"/) || [])[1];
   if (preset !== PRESET) {
     arreter(`cette page a été rendue avec le preset « ${preset} ». L'habillage 100s se pose sur « ${PRESET} » : redessiner depuis le JSON avec « dessiner ».`);
   }
-  const polices = POLICES.map(([famille, fichier, poids]) => {
-    const data = fs.readFileSync(path.join(THEME, 'fonts', fichier)).toString('base64');
-    return `@font-face{font-family:'${famille}';font-weight:${poids};font-display:swap;src:url(data:font/woff2;base64,${data}) format('woff2');}`;
-  }).join('');
-  const css = fs.readFileSync(path.join(THEME, '100s.css'), 'utf8');
-  const style = `<style id="carte-100s">${polices}\n${css}</style>`;
-  const sansAncien = html.replace(/<style id="carte-100s">[\s\S]*?<\/style>/, '');
-  if (!sansAncien.includes('</head>')) arreter('pas de </head> dans la page : ce n\'est pas une sortie Archify.');
-  return sansAncien.replace('</head>', () => `${style}</head>`);
+  if (!html.includes('</head>')) arreter('pas de </head> dans la page : ce n\'est pas une sortie Archify.');
+  return poser(html, '100s.css');
+}
+
+function habillerPlan(fichier) {
+  const html = fs.readFileSync(fichier, 'utf8');
+  if (!html.includes('<script>window.FLOORPLAN = ') || !html.includes('</head>')) arreter(`${fichier} n'est pas une page Floorplan.`);
+  fs.writeFileSync(fichier, poser(html, 'plan-100s.css', 'plan-fr.js'));
 }
 
 // ---------- commandes ----------
@@ -100,7 +127,7 @@ function dessiner(args) {
   if (!TYPES.includes(type)) arreter(`type inconnu « ${type} ». Types : ${TYPES.join(', ')}.`);
   if (!source || !fs.existsSync(source)) arreter(`source introuvable : ${source}`);
   // Le moteur manque au premier dessin : on l'installe.
-  if (!fs.existsSync(ARCHIFY)) installer();
+  if (!fs.existsSync(ARCHIFY)) installerArchify();
   verifierMoteur();
 
   const candidat = lireJson(source);
@@ -170,16 +197,105 @@ function habillerFichier(args) {
   console.log(`Page habillée : ${path.resolve(sortie)}`);
 }
 
-function installer() {
+// ---------- le plan du code (Floorplan) ----------
+
+// Où ranger les cartes d'un projet : son récap s'il suit le système, sinon docs/carte/.
+function dossierCartes(racine) {
+  const recap = path.join(racine, '__recap-system-100s');
+  return fs.existsSync(recap) ? path.join(recap, '4-archi') : path.join(racine, 'docs', 'carte');
+}
+
+// Recopie les sources du plan d'un dossier à l'autre ; une source qui n'existe plus disparaît aussi.
+function copierSources(de, vers) {
+  fs.mkdirSync(vers, { recursive: true });
+  for (const nom of PLAN_SOURCES) {
+    const cible = path.join(vers, nom);
+    fs.rmSync(cible, { recursive: true, force: true });
+    if (fs.existsSync(path.join(de, nom))) fs.cpSync(path.join(de, nom), cible, { recursive: true });
+  }
+}
+
+function versionPlan() {
+  const r = spawnSync('git', ['-C', PLAN, 'describe', '--tags', '--always'], { encoding: 'utf8' });
+  return r.status === 0 ? r.stdout.trim().replace(/^floorplan--v/, '') : null;
+}
+
+// Après chaque construction : le plan vivant habillé, sa copie à partager dans le récap (l'export
+// reprend la page habillée), sa source versionnée et un reçu (le commit qu'il reflète, que l'état
+// du récap compare au code).
+function rangerPlan(racine) {
+  const travail = path.join(racine, 'floorplan');
+  habillerPlan(path.join(travail, 'index.html'));
+  const rangement = dossierCartes(racine);
+  const sources = path.join(rangement, 'plan');
+  const page = path.join(rangement, 'plan.html');
+  fs.mkdirSync(sources, { recursive: true });
+  const r = spawnSync(process.execPath, [path.join(travail, 'serve.mjs'), '--export', page, '--include', PLAN_EXPORT], { encoding: 'utf8' });
+  if (r.status !== 0) arreter(`l'export du plan a échoué :\n${r.stderr || r.stdout}`);
+  copierSources(travail, sources);
+  const graphe = lireJson(path.join(travail, 'graph.json'));
+  const recu = {
+    meta: { title: `Plan du code de ${graphe.project.name}`, engine: `floorplan ${versionPlan()}`, repository: { revision: graphe.meta.repos?.[0]?.head || '' } },
+    construit: graphe.meta.generatedAt,
+    fichiers: graphe.meta.counts.files,
+    sante: graphe.health?.summary,
+  };
+  fs.writeFileSync(path.join(sources, 'plan.json'), `${JSON.stringify(recu, null, 2)}\n`);
+  console.log(`\nPlan rangé : ${page} (la copie à partager, sans le bilan de santé)`);
+  console.log(`Source versionnée et reçu : ${sources}`);
+}
+
+function plan(args) {
+  const [etape, racineArg, ...reste] = args;
+  if (!PLAN_ETAPES.includes(etape) || !racineArg) arreter(`usage : node carte.mjs plan <${PLAN_ETAPES.join('|')}> <racine du projet> [options du moteur]`);
+  if (!fs.existsSync(PLAN_SCRIPTS)) installerPlan();
+  const racine = path.resolve(racineArg);
+  // Un clone neuf n'a que la copie versionnée : on la remet en place avant que le moteur la lise.
+  const travail = path.join(racine, 'floorplan');
+  const sources = path.join(dossierCartes(racine), 'plan');
+  if (!fs.existsSync(path.join(travail, 'architecture.json')) && fs.existsSync(path.join(sources, 'architecture.json'))) {
+    copierSources(sources, travail);
+    console.log(`(sources du plan reprises de ${sources})`);
+  }
+  // « refresh » compare au dernier plan construit ; sans lui (clone neuf), on scanne et on construit
+  // à partir de la source reprise.
+  const neuf = etape === 'refresh' && !fs.existsSync(path.join(travail, 'graph.json')) && fs.existsSync(path.join(travail, 'architecture.json'));
+  for (const e of neuf ? ['scan', 'build'] : [etape]) {
+    const r = spawnSync(process.execPath, [path.join(PLAN_SCRIPTS, `${e}.mjs`), racine, ...(e === etape ? reste : [])], { cwd: racine, stdio: 'inherit' });
+    if (r.status !== 0) process.exit(r.status ?? 1);
+  }
+  if ((etape === 'build' || etape === 'refresh') && !reste.includes('--check') && fs.existsSync(path.join(travail, 'index.html'))) rangerPlan(racine);
+}
+
+// ---------- les moteurs ----------
+
+function installerArchify() {
   if (fs.existsSync(path.join(MOTEUR, '.git'))) {
     console.log(`Moteur déjà installé (Archify ${versionMoteur()}). Pour le mettre à jour : node carte.mjs maj`);
     return;
   }
-  fs.mkdirSync(path.dirname(MOTEUR), { recursive: true });
+  fs.mkdirSync(MOTEURS, { recursive: true });
   console.log(`Installation du moteur Archify dans ${MOTEUR}…`);
-  git(['clone', '--depth', '1', '--filter=blob:none', '--sparse', DEPOT, MOTEUR], path.dirname(MOTEUR));
+  git(['clone', '--depth', '1', '--filter=blob:none', '--sparse', DEPOT, MOTEUR], MOTEURS);
   git(['sparse-checkout', 'set', 'archify'], MOTEUR);
   console.log(`Moteur installé : Archify ${versionMoteur()}`);
+}
+
+function installerPlan() {
+  if (fs.existsSync(path.join(PLAN, '.git'))) {
+    console.log(`Moteur du plan déjà installé (Floorplan ${versionPlan()}). Pour le mettre à jour : node carte.mjs maj`);
+    return;
+  }
+  fs.mkdirSync(MOTEURS, { recursive: true });
+  console.log(`Installation du moteur du plan (Floorplan ${PLAN_VERSION}) dans ${PLAN}…`);
+  git(['clone', '--depth', '1', '--branch', `floorplan--v${PLAN_VERSION}`, '--filter=blob:none', '--sparse', PLAN_DEPOT, PLAN], MOTEURS);
+  git(['sparse-checkout', 'set', 'skills/floorplan'], PLAN);
+  console.log(`Moteur du plan installé : Floorplan ${versionPlan()}`);
+}
+
+function installer() {
+  installerArchify();
+  installerPlan();
   doctor();
 }
 
@@ -190,23 +306,34 @@ function maj() {
   git(['reset', '--hard', 'FETCH_HEAD'], MOTEUR);
   const apres = versionMoteur();
   console.log(avant === apres ? `Moteur déjà à jour (Archify ${apres}).` : `Moteur mis à jour : Archify ${avant} → ${apres}.`);
-  console.log('Redessiner une carte connue pour vérifier que le thème tient toujours.');
+  if (fs.existsSync(path.join(PLAN, '.git'))) {
+    const avantPlan = versionPlan();
+    const derniere = git(['ls-remote', '--tags', '--refs', '--sort=-v:refname', PLAN_DEPOT, 'floorplan--v*'], PLAN).split('\n')[0].split('refs/tags/')[1];
+    git(['fetch', '--depth', '1', 'origin', 'tag', derniere], PLAN);
+    git(['checkout', '-q', derniere], PLAN);
+    const apresPlan = versionPlan();
+    console.log(avantPlan === apresPlan ? `Moteur du plan déjà à jour (Floorplan ${apresPlan}).` : `Moteur du plan mis à jour : Floorplan ${avantPlan} → ${apresPlan}.`);
+  }
+  console.log('Redessiner une carte et reconstruire un plan connus pour vérifier que le thème tient toujours.');
 }
 
 function doctor() {
   verifierMoteur();
   const r = spawnSync(process.execPath, [ARCHIFY, 'doctor'], { encoding: 'utf8' });
   console.log(r.stdout.trim().split('\n').pop());
-  const manquants = ['100s.css', ...POLICES.map(([, f]) => path.join('fonts', f))].filter((f) => !fs.existsSync(path.join(THEME, f)));
+  const planOk = fs.existsSync(PLAN_SCRIPTS);
+  console.log(planOk ? `Moteur du plan : Floorplan ${versionPlan()}.` : `Moteur du plan absent (${PLAN}). Lancer : node carte.mjs installer`);
+  const manquants = ['100s.css', 'plan-100s.css', 'plan-fr.js', ...POLICES.map(([, f]) => path.join('fonts', f))].filter((f) => !fs.existsSync(path.join(THEME, f)));
   console.log(manquants.length ? `Thème incomplet, manquent : ${manquants.join(', ')}` : 'Thème 100s complet.');
-  if (r.status !== 0 || manquants.length) process.exit(1);
+  if (r.status !== 0 || !planOk || manquants.length) process.exit(1);
 }
 
 const [commande, ...reste] = process.argv.slice(2);
-const commandes = { dessiner, habiller: habillerFichier, installer, maj, doctor };
+const commandes = { dessiner, habiller: habillerFichier, plan, installer, maj, doctor };
 if (!commandes[commande]) {
   console.log('usage : node carte.mjs dessiner <type> <source.json> [--sortie <dossier>] [--repo-root <dépôt>] [--quality standard|showcase]');
   console.log('        node carte.mjs habiller <entree.html> <sortie.html>');
+  console.log(`        node carte.mjs plan <${PLAN_ETAPES.join('|')}> <racine du projet> [options du moteur]`);
   console.log('        node carte.mjs installer | maj | doctor');
   process.exit(commande ? 1 : 0);
 }

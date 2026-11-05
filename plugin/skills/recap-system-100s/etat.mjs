@@ -242,19 +242,21 @@ if (!nomProjet) nomProjet = nomParDefaut();
 // 4. Archi : chaque schéma et le code qui a bougé depuis le commit qu'il reflète ; la barre suit le plus en retard.
 {
   const p = PIECES[3];
-  const dossier = [path.join(recap, p.dossier), path.join(racine, ANCIEN_RECAP, 'carte'), path.join(racine, 'docs', 'carte')].find((d) => fs.existsSync(d) && fs.readdirSync(d).some((n) => n.endsWith('.json')));
-  const cartes = dossier ? fs.readdirSync(dossier).filter((n) => n.endsWith('.json')) : [];
+  const dossier = [path.join(recap, p.dossier), path.join(racine, ANCIEN_RECAP, 'carte'), path.join(racine, 'docs', 'carte')].find((d) => fs.existsSync(d) && fs.readdirSync(d).some((n) => n.endsWith('.json') || n === 'plan'));
+  const cartes = dossier ? fs.readdirSync(dossier).filter((n) => n.endsWith('.json')).map((n) => ({ nom: n.slice(0, -5), json: n, html: `${n.slice(0, -5)}.html` })) : [];
+  // Le plan du code (Floorplan) : sa page est plan.html, son reçu plan/plan.json.
+  if (dossier && fs.existsSync(path.join(dossier, 'plan', 'plan.json'))) cartes.push({ nom: 'plan', json: path.join('plan', 'plan.json'), html: 'plan.html' });
   if (!cartes.length) {
     ajoute(p, termine ? 'manque' : 'plus-tard', termine ? 0 : null, 'aucun schéma', termine ? '/recap-system-100s -final' : 'au premier jalon : /recap-system-100s -a');
   } else {
-    const details = cartes.map((nom) => {
+    const details = cartes.map((c) => {
       let revision = '';
-      try { revision = JSON.parse(lire(path.join(dossier, nom)).replace(/^﻿/, '')).meta?.repository?.revision || ''; } catch { /* sans commit */ }
+      try { revision = JSON.parse(lire(path.join(dossier, c.json)).replace(/^﻿/, '')).meta?.repository?.revision || ''; } catch { /* sans commit */ }
       const ch = revision ? changements(SURVEILLES.tout, { commit: revision }) : { commits: 0, encours: 0 };
-      return { nom: nom.replace(/\.json$/, ''), s: fs.existsSync(path.join(dossier, nom.replace(/\.json$/, '.html'))) ? score(ch) : 30, ch };
+      return { ...c, s: fs.existsSync(path.join(dossier, c.html)) ? score(ch) : 30, ch };
     });
     const pire = details.reduce((a, b) => (b.s < a.s ? b : a));
-    const lien = rel(path.join(dossier, `${pire.nom}.html`));
+    const lien = rel(path.join(dossier, pire.html));
     if (!dossier.startsWith(recap)) ajoute(p, 'deplacer', pire.s, `${cartes.length} schéma(s) dans ${path.relative(racine, dossier).replace(/\\/g, '/')}/`, `déplacer dans ${RECAP}/${p.dossier}/`, lien);
     else ajoute(p, pire.s === 100 ? 'ok' : 'retard', pire.s,
       pire.s === 100 ? `${cartes.length} schéma(s) à jour` : `${cartes.length} schéma(s) ; le plus en retard : ${pire.nom} (${resume(pire.ch)})`,
@@ -318,7 +320,7 @@ if (ecrire) {
     '- `1-demarrer/` : la fiche mémo et le lanceur à double-cliquer.',
     '- `2-ressources/` : `RESSOURCES.md`, ce que le projet utilise (comptes, services, variables, clés), sans aucun secret.',
     '- `3-fabrication/` : `FABRICATION.md`, de quoi il est fait et pourquoi (stack, décisions, inspirations et licences).',
-    "- `4-archi/` : les schémas interactifs, à ouvrir dans le navigateur : le fonctionnement, l'architecture, le détail.",
+    "- `4-archi/` : les schémas interactifs, à ouvrir dans le navigateur : le plan du code (`plan.html`), le fonctionnement, l'architecture, le détail.",
     '- `5-video/` : les vidéos de présentation, `v1`, `v2`… (une version n\'efface jamais la précédente).',
     '',
     '## Les commandes',

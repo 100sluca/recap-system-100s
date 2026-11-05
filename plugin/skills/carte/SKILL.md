@@ -1,6 +1,6 @@
 ---
 name: carte
-description: "Dessine les cartes d'un projet en pages HTML interactives à l'habillage du système, avec le moteur Archify, et les range dans __recap-system-100s/4-archi/ du projet. Deux regards par projet - le fonctionnement (le parcours d'une donnée, en mots simples) et la vue d'architecte (front, back, base de données, IA, passerelles, hébergement, protocoles et données échangées, en haut niveau puis en détail par module) - plus, au besoin, les échanges entre services et les états d'un objet. À utiliser dès que l'utilisateur demande une carte, un schéma, un diagramme, une cartographie, un schéma d'architecture, la stack ou les technos d'un projet, un visuel de « comment ça marche », de mettre à jour ou refaire une carte existante, d'habiller une sortie Archify, ou quand un projet vient d'être terminé ou a changé d'architecture, même s'il ne dit ni « carte » ni « Archify ». Pas pour les graphiques de chiffres ni les tableaux de bord."
+description: "Dessine les cartes d'un projet en pages HTML interactives à l'habillage du système et les range dans __recap-system-100s/4-archi/ du projet. Trois regards - le plan du code (moteur Floorplan : tout le code, chaque fichier nommé et décrit en mots simples, les liens entre eux, les écrans, des parcours guidés, le travail récent de l'IA et un bilan de santé), le fonctionnement (le parcours d'une donnée, en mots simples) et la vue d'architecte (front, back, base de données, IA, passerelles, hébergement, protocoles et données échangées, en haut niveau puis en détail par module), ces deux-là avec le moteur Archify - plus, au besoin, les échanges entre services et les états d'un objet. À utiliser dès que l'utilisateur demande une carte, un plan du code, un schéma, un diagramme, une cartographie, un schéma d'architecture, la stack ou les technos d'un projet, un visuel de « comment ça marche », « où est quoi » ou « qu'est-ce que l'IA vient de changer », de mettre à jour ou refaire une carte ou un plan existant, d'habiller une sortie Archify, ou quand un projet vient d'être terminé ou a changé d'architecture, même s'il ne dit ni « carte » ni « Archify » ni « Floorplan ». Pas pour les graphiques de chiffres ni les tableaux de bord."
 ---
 
 # carte : la carte d'un projet
@@ -11,28 +11,42 @@ le SKILL.md qu'il indique, avec ses outils, et non celui-ci.
 
 ## Pourquoi
 
-On veut comprendre ce qu'on construit et pouvoir le refaire seul. Une carte
-répond à « comment ça marche ? » d'un coup d'œil : une page HTML autonome
-(zoom, clair et sombre, recherche, export PNG ou SVG) qu'on ouvre d'un double-clic.
-C'est la pièce 4 du récap (skill `recap-system-100s`).
+On veut comprendre ce qu'on construit et pouvoir le refaire seul. Trois regards, trois questions :
+
+| Regard | Question | Moteur | Page |
+|---|---|---|---|
+| le plan du code | où est quoi, qui dépend de qui, qu'est-ce que l'IA vient de changer ? | Floorplan | `plan.html` |
+| le fonctionnement | comment ça marche, d'un coup d'œil ? | Archify | `<nom>.html` (`workflow`) |
+| la vue d'architecte | qui tourne où, en quelle techno, et qu'est-ce qui circule ? | Archify | `architecture.html`, `detail-<morceau>.html` |
+
+Le plan est exhaustif et se tient à jour pour presque rien (seul ce qui a changé est relu) ; les
+cartes choisissent ce qui compte et le racontent. Chacune est une page HTML autonome (zoom, clair
+et sombre, recherche) qu'on ouvre d'un double-clic. C'est la pièce 4 du récap (skill
+`recap-system-100s`).
 
 ## Comment c'est fait
 
-- **Le moteur** est Archify (MIT, https://github.com/tt-a1i/archify). Il n'est pas
-  livré avec le skill : `carte.mjs` le clone (git) au premier dessin dans
-  `~/.claude/recap-system-100s/archify/` ; ses fichiers sont sous
-  `~/.claude/recap-system-100s/archify/archify/` (noté `MOTEUR` ci-dessous). L'agent ne dessine rien : il écrit un JSON (boîtes,
-  flèches, couloirs). Le moteur place les boîtes, trace les flèches, puis
-  vérifie le résultat dans un vrai navigateur.
-- **L'habillage** est dans `theme/` : `100s.css` et les polices. Il est
-  posé sur le preset `editorial` d'Archify après le rendu.
-- **`carte.mjs` fait tout le circuit** : il prépare le JSON (preset, langue
-  `fr`, libellés de l'interface en français), lance `finalize`, habille la page
-  et la range.
-- **Ne jamais modifier le moteur.** Une retouche visuelle se fait dans
-  `theme/100s.css`, puis on redessine une carte pour vérifier.
+- **Deux moteurs**, sous licence MIT, jamais livrés avec le skill : `carte.mjs` les clone (git) au
+  premier usage dans `~/.claude/recap-system-100s/`.
+  - **Archify** (https://github.com/tt-a1i/archify) dessine les cartes. Ses fichiers sont sous
+    `~/.claude/recap-system-100s/archify/archify/` (noté `MOTEUR` ci-dessous). L'agent ne dessine
+    rien : il écrit un JSON (boîtes, flèches, couloirs). Le moteur place les boîtes, trace les
+    flèches, puis vérifie le résultat dans un vrai navigateur.
+  - **Floorplan** (https://github.com/haydenschmitty/floorplan) dessine le plan. Ses fichiers sont
+    sous `~/.claude/recap-system-100s/floorplan/skills/floorplan/` (noté `MOTEUR_PLAN`). Ses
+    scripts scannent le code (imports, routes, requêtes, écrans) ; l'agent écrit les parties et
+    une phrase par fichier.
+- **L'habillage** est dans `theme/` : les polices, `100s.css` (posé sur le preset `editorial`
+  d'Archify), `plan-100s.css` et `plan-fr.js` (les couleurs du système et l'interface en
+  français sur le plan).
+- **`carte.mjs` fait tout le circuit** : pour une carte, il prépare le JSON (preset, langue `fr`,
+  libellés de l'interface en français), lance `finalize`, habille la page et la range ; pour le
+  plan, il lance l'étape de Floorplan, habille, exporte la copie à partager et range la source.
+- **Ne jamais modifier un moteur.** Une retouche visuelle se fait dans `theme/`, puis on redessine
+  une carte ou reconstruit un plan pour vérifier.
 
-Dans les commandes ci-dessous, `carte.mjs` désigne `"${CLAUDE_SKILL_DIR}/carte.mjs"`.
+Dans les commandes ci-dessous, `carte.mjs` désigne `"${CLAUDE_SKILL_DIR}/carte.mjs"` et
+`<racine>` la racine du projet.
 
 ## Les familles de couleur
 
@@ -59,11 +73,29 @@ français propre au projet : « Étape Python (ton PC) », « Service gratuit »
 cartes d'architecture, les boîtes et les flèches emploient en plus le
 vocabulaire d'architecte et les noms exacts des technos.
 
-## Étapes
+## Le plan du code, d'abord
+
+Pour un projet qui a du code, le plan se fait en premier : il coûte peu à tenir à jour et les
+cartes partent de lui. Méthode, commandes et règles d'écriture :
+`${CLAUDE_SKILL_DIR}/references/le-plan.md`, à lire avant tout plan. En bref :
+
+```bash
+node carte.mjs plan status <racine>     # un plan existe ? alors : plan refresh <racine>
+node carte.mjs plan scan <racine>       # puis écrire floorplan/architecture.json
+node carte.mjs plan build <racine>      # corriger jusqu'à ce qu'il soit propre
+node carte.mjs plan describe <racine>   # puis une phrase par fichier dans floorplan/descriptions/
+node carte.mjs plan recent <racine>     # puis floorplan/recent-work.json, et build à nouveau
+node carte.mjs plan open <racine> --no-open
+```
+
+Chaque `build` ou `refresh` range `4-archi/plan.html` (la copie à partager, sans le bilan de
+santé) et la source versionnée dans `4-archi/plan/`.
+
+## Étapes d'une carte
 
 ### 1. Choisir la question et le nom
 
-Une carte répond à une seule question. Chaque projet reçoit deux regards :
+Une carte répond à une seule question. En plus du plan, chaque projet reçoit deux regards :
 
 - **le fonctionnement** : le parcours principal (type `workflow`, ou
   `dataflow` si c'est surtout de la donnée qui circule), en mots simples,
@@ -104,7 +136,11 @@ Dans un seul lot de lectures, sous `MOTEUR` (`~/.claude/recap-system-100s/archif
 
 Pour une carte qui doit refléter du vrai code, lire aussi
 `references/repository-authoring.md` et suivre le code lui-même : les
-fichiers, les scripts, le README.
+fichiers, les scripts, le README. Si le projet a un plan, partir de lui
+(`node floorplan/query.mjs overview`, `show <id>`, `path <id> <id>` : voir
+« Le plan, point de départ des cartes » dans `references/le-plan.md`) : ses
+chemins deviennent les `sources` des boîtes, ses parcours guidés la trame du
+fonctionnement.
 
 Une carte existante du même genre montre le ton attendu : celles déjà dans
 `__recap-system-100s/4-archi/` du projet, sinon la carte de ce skill
@@ -168,11 +204,17 @@ Si le projet a une fiche (`__recap-system-100s/1-demarrer/`), y ajouter ou
 mettre à jour le chemin de la carte. Le README du dépôt mérite
 la même ligne.
 
-## Mettre à jour une carte
+## Mettre à jour une carte ou le plan
 
 Le JSON est la source de vérité. On le modifie, puis on relance
 `dessiner` : la page est réécrite au même endroit. On ne retouche jamais le
 HTML à la main.
+
+Le plan se met à jour avec `node carte.mjs plan refresh <racine>` : il relit
+seulement ce qui a changé et dit quoi faire (nouvelles fiches, parties à
+revoir). Puis le travail récent de la session, et `plan build`. Si une partie
+entière apparaît ou disparaît sur le plan, l'architecture a changé : proposer
+de redessiner les cartes.
 
 ## Habiller une sortie Archify existante
 
@@ -184,12 +226,14 @@ node carte.mjs habiller <entree.html> <sortie.html>
 
 Pour un autre preset, `carte.mjs` refuse et demande de redessiner depuis le JSON.
 
-## Le moteur
+## Les moteurs
 
-- `node carte.mjs doctor` : vérifie le moteur et le thème.
-- `node carte.mjs installer` : installe le moteur s'il manque (clone partiel
-  du dossier `archify/` du dépôt officiel).
-- `node carte.mjs maj` : met le moteur à jour. Seulement quand l'utilisateur le
-  demande, ou quand `dessiner` annonce une version plus récente. Dans ce cas,
-  le lui proposer. Après une mise à jour, redessiner une carte connue pour
-  vérifier que le thème tient toujours.
+- `node carte.mjs doctor` : vérifie les deux moteurs et le thème.
+- `node carte.mjs installer` : installe ce qui manque (clone partiel du
+  dossier `archify/` du dépôt d'Archify ; Floorplan à sa version publiée
+  `floorplan--v0.6.3`, dossier `skills/floorplan/`).
+- `node carte.mjs maj` : met les deux moteurs à jour (Floorplan à sa dernière
+  version publiée). Seulement quand l'utilisateur le demande, ou quand
+  `dessiner` annonce une version plus récente. Dans ce cas, le lui proposer.
+  Après une mise à jour, redessiner une carte et reconstruire un plan connus
+  pour vérifier que le thème tient toujours.
